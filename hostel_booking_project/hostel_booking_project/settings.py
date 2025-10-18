@@ -7,6 +7,15 @@ import os
 import urllib.parse
 from django.core.exceptions import ImproperlyConfigured
 
+# Optional: allow using PyMySQL as a drop-in replacement for MySQLdb.
+# This helps when using PyMySQL on hosts where mysqlclient is not installed.
+try:
+    import pymysql
+    pymysql.install_as_MySQLdb()
+except Exception:
+    # If PyMySQL isn't available, we'll assume mysqlclient (MySQLdb) is installed
+    pass
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Read sensitive settings from environment variables. These fallbacks are
@@ -111,6 +120,28 @@ if database_url:
             'default': {
                 'ENGINE': 'django.db.backends.sqlite3',
                 'NAME': path,
+            }
+        }
+    elif parsed.scheme.startswith('mysql'):
+        # Example: mysql://user:pass@host:port/dbname
+        db_name = parsed.path.lstrip('/')
+        db_user = urllib.parse.unquote_plus(parsed.username) if parsed.username else None
+        db_password = urllib.parse.unquote_plus(parsed.password) if parsed.password else None
+        db_host = parsed.hostname
+        db_port = parsed.port or ''
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.mysql',
+                'NAME': db_name,
+                'USER': db_user,
+                'PASSWORD': db_password,
+                'HOST': db_host,
+                'PORT': db_port,
+                # Recommended options for MySQL; adjust if needed
+                'OPTIONS': {
+                    'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+                    'charset': 'utf8mb4',
+                },
             }
         }
 
