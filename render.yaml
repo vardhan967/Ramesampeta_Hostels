@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: hostel-booking-backend
+    env: python
+    plan: starter
+    region: oregon
+    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput"
+    startCommand: "gunicorn hostel_booking_project.wsgi:application --workers 4 --bind 0.0.0.0:$PORT"
+    envVars:
+      - key: DJANGO_DEBUG
+        value: 'False'
+      - key: DJANGO_SECRET_KEY
+        value: '<REPLACE_WITH_SECRET>'
+      - key: DATABASE_URL
+        value: '<REPLACE_WITH_DATABASE_URL>'
+      - key: RAZORPAY_KEY_ID
+        value: ''
+      - key: RAZORPAY_KEY_SECRET
+        value: ''
+addons:
+  - type: postgres
+    plan: starter # pick the correct plan
+    name: hostel-backend-db
